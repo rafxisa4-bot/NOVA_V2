@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nova Voice Assistant</title>
+<style>
+body {
+  background: radial-gradient(circle at top, #0a0a0f, #000);
+  color: #fff;
+  font-family: 'Poppins', sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100vh;
+  overflow: hidden;
+  margin: 0;
+}
+
+h2 {
+  color: #ff5fa3;
+  margin: 20px;
+}
+
+#faceCanvas {
+  width: 300px;
+  height: 300px;
+  cursor: pointer;
+  background: #000;
+  border-radius: 50%;
+}
+
+#status {
+  margin-top: 15px;
+  font-size: 14px;
+  color: #ffbce0;
+  text-align: center;
+  max-width: 90%;
+}
+
+#musicPlayer {
+  margin-top: 20px;
+  background: rgba(255,255,255,0.05);
+  padding: 10px;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 300px;
+}
+
+#musicControls {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+}
+
+#musicControls button {
+  background: #ff5fa3;
+  color: #fff;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+#youtubePlayer {
+  margin-top: 10px;
+  width: 300px;
+  height: 180px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#alarmButton {
+  position: fixed;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #ff3333;
+  color: #fff;
+  border: none;
+  padding: 15px 25px;
+  border-radius: 15px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  display: none;
+  box-shadow: 0 0 20px #ff3333;
+  animation: pulse 1s infinite;
+  z-index: 10000;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: translateY(-50%) scale(1); }
+  50% { transform: translateY(-50%) scale(1.1); }
+}
+
+#alarmButton:hover {
+  background: #cc0000;
+}
+
+#alarmList {
+  margin-top: 15px;
+  background: rgba(255,255,255,0.05);
+  padding: 10px;
+  border-radius: 10px;
+  width: 300px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.alarm-item {
+  background: rgba(255,95,163,0.2);
+  padding: 5px 10px;
+  margin: 5px 0;
+  border-radius: 5px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.alarm-item button {
+  background: #ff3333;
+  color: #fff;
+  border: none;
+  padding: 2px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+#cameraContainer {
+  margin-top: 20px;
+  background: rgba(255,255,255,0.05);
+  padding: 10px;
+  border-radius: 15px;
+  width: 640px;
+  display: none;
+}
+
+#cameraViewport {
+  position: relative;
+  width: 640px;
+  height: 480px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: none;
+}
+
+#cameraVideo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+#overlayCanvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#cameraCanvas {
+  display: none;
+}
+
+#cameraControls {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+#cameraControls button {
+  background: #ff5fa3;
+  color: #fff;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+#cameraControls button.active {
+  background: #33ffdd;
+  box-shadow: 0 0 10px #33ffdd;
+}
+
+#visionResponse {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #ffbce0;
+  text-align: center;
+  max-height: 100px;
+  overflow-y: auto;
+}
+
+#detectionInfo {
+  margin-top: 10px;
+  font-size: 11px;
+  color: #33ffdd;
+  text-align: left;
+  background: rgba(51,255,221,0.1);
+  padding: 8px;
+  border-radius: 8px;
+  min-height: 40px;
+  max-height: 120px;
+  overflow-y: auto;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<button id="alarmButton">STOP ALARM</button>
+<h2>🎙️ Nova </h2>
+<canvas id="faceCanvas" width="300" height="300"></canvas>
+<div id="status">Say "Hey Nova" to start talking.</div>
+
+<div id="musicPlayer">
+  <input type="text" id="musicSearch" placeholder="Search for a song..." style="width: 90%; padding:5px; border-radius:10px; border:none;">
+  <div id="musicControls">
+    <button id="playBtn">Play</button>
+    <button id="pauseBtn">Pause</button>
+    <button id="stopBtn">Stop</button>
+  </div>
+  <div id="currentSong" style="margin-top:5px;font-size:12px;"></div>
+  <div id="youtubePlayer"></div>
+</div>
+
+<div id="alarmList"></div>
+
+<div id="cameraContainer">
+  <div id="cameraViewport">
+    <video id="cameraVideo" autoplay></video>
+    <canvas id="overlayCanvas" width="640" height="480"></canvas>
+  </div>
+  <canvas id="cameraCanvas"></canvas>
+  <div id="cameraControls">
+    <button id="startCameraBtn">Start Camera</button>
+    <button id="stopCameraBtn" style="display:none;">Stop Camera</button>
+    <button id="liveTrackBtn" style="display:none;">Start Live Tracking</button>
+  </div>
+  <div id="detectionInfo"></div>
+  <div id="visionResponse"></div>
+</div>
+
+<script>
+// --- Config ---
+const API_KEY = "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";
+const MODEL_TEXT = "meta-llama/llama-3.1-8b-instruct";
+const MODEL_TTS = "gpt-4o-mini-tts";
+const YT_API_KEY = "AIzaSyDalGIpNmje1yUrkZZVPNSgqLVNtB6DJ6g";
+
+// --- Particle Reactor Face ---
+const canvas = document.getElementById("faceCanvas");
+const ctx = canvas.getContext("2d");
+const statusEl = document.getElementById("status");
+const alarmButton = document.getElementById("alarmButton");
+const alarmListEl = document.getElementById("alarmList");
+
+let listening = false;
+let awaitingCommand = false;
+let conversation = [
+  { role: "system", content: "You are Nova, a smart, funny AI assistant. Friendly, casual, human-like. Short answers." }
+];
+
+let particles = [];
+const numParticles = 120;
+const center = {x:150,y:150};
+let reactorGlow = 0;
+
+for(let i=0;i<numParticles;i++){
+  particles.push({
+    angle: Math.random()*Math.PI*2,
+    radius: Math.random()*100 + 20,
+    speed: Math.random()*0.02 + 0.005,
+    size: Math.random()*2 + 1
+  });
+}
+
+function drawFace(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  let glowColor = "#ff5fa3";
+  if(reactorGlow===1) glowColor="#ff3333";
+  else if(reactorGlow===2) glowColor="#33ffdd";
+
+  ctx.save();
+  ctx.translate(center.x, center.y);
+  particles.forEach(p=>{
+    p.angle += p.speed * (reactorGlow===1?2:1);
+    let x = Math.cos(p.angle)*p.radius;
+    let y = Math.sin(p.angle)*p.radius;
+    ctx.fillStyle = glowColor;
+    ctx.beginPath();
+    ctx.arc(x,y,p.size,0,Math.PI*2);
+    ctx.fill();
+  });
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(center.x,center.y,20,0,Math.PI*2);
+  ctx.fillStyle=glowColor;
+  ctx.shadowBlur=20;
+  ctx.shadowColor=glowColor;
+  ctx.fill();
+  ctx.shadowBlur=0;
+
+  requestAnimationFrame(drawFace);
+}
+drawFace();
+
+// --- Speech Recognition ---
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recog = new Recognition();
+recog.lang="en-US";
+recog.continuous=true;
+recog.interimResults=false;
+
+function isWakeWord(text){
+  text=text.toLowerCase();
+  return text.includes("hey nova")||text.includes("ok nova")||text.includes("nova");
+}
+
+recog.onresult=async(e)=>{
+  const text = e.results[e.results.length-1][0].transcript.trim();
+  if(!awaitingCommand && isWakeWord(text)){
+    awaitingCommand=true;
+    statusEl.textContent="Listening...";
+    reactorGlow=1;
+    speak("Yes?");
+    setTimeout(()=>{
+      if(awaitingCommand){
+        awaitingCommand=false;
+        statusEl.textContent="Timed out. Say 'Hey Nova' again.";
+        reactorGlow=0;
+      }
+    },8000);
+  } else if(awaitingCommand){
+    awaitingCommand=false;
+    statusEl.textContent="Thinking...";
+    reactorGlow=2;
+    await handleCommand(text);
+    setTimeout(()=>reactorGlow=0,1000);
+  }
+};
+
+async function handleCommand(input){
+  let lower=input.toLowerCase();
+  
+  // Camera-aware responses - if camera is on and asking visual questions
+  if(cameraStream && (lower.includes("what") || lower.includes("see") || 
+     lower.includes("look") || lower.includes("this") || lower.includes("that") ||
+     lower.includes("here") || lower.includes("analyze") || lower.includes("describe"))) {
+    return analyzeCameraWithPrompt(input);
+  }
+  
+  if(lower.includes("time")){
+    const now=new Date();
+    const timeStr=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    statusEl.textContent=`It's ${timeStr}.`;
+    return speak(`It's ${timeStr}`);
+  } else if(lower.startsWith("play ")){
+    const song=input.slice(5);
+    return playMusic(song);
+  } else if(lower.includes("pause")){
+    pauseMusic();
+    return;
+  } else if(lower.includes("resume") || lower.includes("continue")){
+    resumeMusic();
+    return;
+  } else if(lower.includes("stop")){
+    stopMusic();
+    return;
+  } else if(lower.includes("loop")){
+    toggleLoop();
+    return;
+  } else if(lower.includes("replay") || lower.includes("restart")){
+    replayMusic();
+    return;
+  } else if(lower.includes("skip") || lower.includes("next")){
+    skipMusic();
+    return;
+  } else if(lower.includes("fullscreen") || lower.includes("full screen")){
+    enterFullscreen();
+    return;
+  } else if(lower.startsWith("set alarm for ") || lower.startsWith("alarm for ")) {
+    const timeString = lower.startsWith("set alarm for ") ? lower.substring("set alarm for ".length) : lower.substring("alarm for ".length);
+    return setAlarm(timeString);
+  } else if(lower.includes("stop alarm")) {
+    stopAlarm();
+    return;
+  } else if(lower.includes("start camera") || lower.includes("open camera")) {
+    startCamera();
+    return;
+  } else if(lower.includes("stop camera") || lower.includes("close camera")) {
+    stopCamera();
+    return;
+  } else if(lower.includes("start live tracking") || lower.includes("start tracking") || lower.includes("enable tracking")) {
+    startLiveTracking();
+    return;
+  } else if(lower.includes("stop live tracking") || lower.includes("stop tracking") || lower.includes("disable tracking")) {
+    stopLiveTracking();
+    return;
+  }
+  await askNova(input);
+}
+
+async function askNova(input){
+  conversation.push({role:"user",content:input});
+  try{
+    const res=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+      method:"POST",
+      headers:{"Authorization":`Bearer ${API_KEY}`,"Content-Type":"application/json"},
+      body:JSON.stringify({model:MODEL_TEXT,messages:conversation})
+    });
+    const data=await res.json();
+    const reply=data?.choices?.[0]?.message?.content?.trim();
+    if(!reply) throw new Error("Empty response");
+    conversation.push({role:"assistant",content:reply});
+    statusEl.textContent=reply;
+    await speakAI(reply);
+  } catch(err){
+    console.error(err);
+    statusEl.textContent="⚠️ Error or no response.";
+    speak("Sorry, I didn't catch that.");
+  }
+}
+
+async function speakAI(text){
+  try{
+    const res=await fetch("https://openrouter.ai/api/v1/audio/speech",{
+      method:"POST",
+      headers:{
+        "Authorization":`Bearer ${API_KEY}`,
+        "Content-Type":"application/json",
+        "HTTP-Referer": window.location.href,
+        "X-Title": "Nova Voice Assistant"
+      },
+      body:JSON.stringify({
+        model: "openai/tts-1",
+        input: text,
+        voice: "nova",
+        speed: 1.0
+      })
+    });
+
+    if(!res.ok){
+      const errorText = await res.text();
+      console.error("TTS API Error:", res.status, errorText);
+      throw new Error(`TTS failed: ${res.status}`);
+    }
+
+    const blob=await res.blob();
+    const audio=new Audio(URL.createObjectURL(blob));
+    await audio.play();
+  } catch(err){
+    console.warn("AI TTS failed, using browser voice:",err);
+    speak(text);
+  }
+}
+
+function speak(text){
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="en-US";
+  u.rate=1.0;
+  u.pitch=1.0;
+
+  let voices = speechSynthesis.getVoices();
+  if(voices.length === 0){
+    speechSynthesis.onvoiceschanged = () => {
+      voices = speechSynthesis.getVoices();
+      selectVoice();
+    };
+  } else { selectVoice(); }
+
+  function selectVoice(){
+    const preferredVoices = ['Google US English','Microsoft Zira','Samantha','Victoria','Karen','Moira'];
+    let selectedVoice = null;
+    for(let preferred of preferredVoices){
+      selectedVoice = voices.find(v => v.name.includes(preferred));
+      if(selectedVoice) break;
+    }
+    if(!selectedVoice){
+      selectedVoice = voices.find(v => v.lang.startsWith('en') && v.name.toLowerCase().includes('female'));
+    }
+    if(!selectedVoice){
+      selectedVoice = voices.find(v => v.lang.startsWith('en'));
+    }
+    u.voice = selectedVoice || voices[0];
+  }
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+let manualStop = false;
+
+canvas.onclick=()=>{
+  if(!listening){
+    manualStop = false;
+    recog.start();
+    listening=true;
+    statusEl.textContent="Listening for 'Hey Nova'...";
+  } else {
+    manualStop = true;
+    recog.stop();
+    listening=false;
+    statusEl.textContent="Stopped listening.";
+    reactorGlow=0;
+  }
+};
+
+recog.onend=()=>{
+  listening=false;
+  if(!manualStop){
+    // Auto-restart if not manually stopped
+    setTimeout(() => {
+      // Check again inside callback in case user stopped during delay
+      if(!manualStop) {
+        try {
+          recog.start();
+          listening=true;
+          if(!awaitingCommand) {
+            statusEl.textContent="Listening for 'Hey Nova'...";
+          }
+        } catch(e) {
+          console.warn("Speech recognition restart failed:", e);
+          listening=false;
+          statusEl.textContent="Click the orb to restart listening.";
+        }
+      }
+    }, 100);
+  } else {
+    statusEl.textContent="Click the orb to start listening.";
+    reactorGlow=0;
+  }
+};
+
+recog.onerror=(e)=>{
+  console.error("Speech recognition error:", e.error);
+  if(e.error === 'no-speech' || e.error === 'audio-capture') {
+    // Auto-restart on common errors
+    if(!manualStop) {
+      setTimeout(() => {
+        // Check again inside callback in case user stopped during delay
+        if(!manualStop) {
+          try {
+            recog.start();
+            listening=true;
+          } catch(err) {
+            console.warn("Restart after error failed:", err);
+          }
+        }
+      }, 500);
+    }
+  } else if(e.error === 'not-allowed') {
+    statusEl.textContent="Microphone access denied. Please allow microphone permissions.";
+    listening=false;
+  }
+};
+
+// --- YouTube Player ---
+let ytPlayer;
+let playerReady = false;
+
+window.onYouTubeIframeAPIReady = function(){
+  ytPlayer = new YT.Player('youtubePlayer', {
+    height:'180', 
+    width:'300', 
+    videoId:'', 
+    playerVars:{'autoplay':0,'controls':1},
+    events: {'onReady': () => { playerReady = true; }}
+  });
+}
+
+let tag = document.createElement('script');
+tag.src="https://www.youtube.com/iframe_api";
+document.getElementsByTagName('script')[0].parentNode.insertBefore(tag, document.getElementsByTagName('script')[0]);
+
+const searchInput=document.getElementById("musicSearch");
+const playBtn=document.getElementById("playBtn");
+const pauseBtn=document.getElementById("pauseBtn");
+const stopBtn=document.getElementById("stopBtn");
+const currentSong=document.getElementById("currentSong");
+
+async function getYouTubeVideoID(query){
+  try{
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=${encodeURIComponent(query)}&key=${YT_API_KEY}`);
+    const data = await res.json();
+    if(data.error){
+      console.error("YouTube API error:", data.error);
+      statusEl.textContent = "YouTube API error: " + (data.error.message || "Check your API key");
+      return null;
+    }
+    if(data.items && data.items.length>0) return data.items[0].id.videoId;
+    return null;
+  }catch(e){ 
+    console.error("YouTube API error:",e); 
+    statusEl.textContent = "Error connecting to YouTube API";
+    return null; 
+  }
+}
+
+let isLooping = false;
+
+async function playMusic(song){
+  statusEl.textContent=`Searching for: ${song}`;
+  currentSong.textContent=song;
+
+  const videoID = await getYouTubeVideoID(song);
+  if(!videoID){ 
+    statusEl.textContent="Song not found or API error"; 
+    speak("Sorry, I couldn't find that song");
+    return; 
+  }
+
+  if(!playerReady){
+    // If player not ready, recreate it with the video
+    document.getElementById('youtubePlayer').innerHTML = `<iframe width="300" height="180" src="https://www.youtube.com/embed/${videoID}?autoplay=1&loop=${isLooping?1:0}&playlist=${videoID}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    statusEl.textContent=`Playing: ${song}`;
+  } else {
+    // Use the API to load the video
+    ytPlayer.loadVideoById(videoID);
+    ytPlayer.playVideo();
+    if(isLooping) ytPlayer.setLoop(true);
+    statusEl.textContent=`Playing: ${song}`;
+  }
+}
+
+function pauseMusic(){
+  if(ytPlayer && playerReady){
+    ytPlayer.pauseVideo();
+    statusEl.textContent="Music paused";
+    speak("Paused");
+  } else {
+    statusEl.textContent="Player not ready";
+    speak("Player not ready");
+  }
+}
+
+function resumeMusic(){
+  if(ytPlayer && playerReady){
+    ytPlayer.playVideo();
+    statusEl.textContent="Music resumed";
+    speak("Resuming");
+  } else {
+    statusEl.textContent="Player not ready";
+    speak("Player not ready");
+  }
+}
+
+function stopMusic(){
+  if(ytPlayer && playerReady){
+    ytPlayer.stopVideo();
+    statusEl.textContent="Music stopped";
+    speak("Stopped");
+  } else {
+    statusEl.textContent="Player not ready";
+    speak("Player not ready");
+  }
+}
+
+function toggleLoop(){
+  isLooping = !isLooping;
+  if(ytPlayer && playerReady){
+    ytPlayer.setLoop(isLooping);
+    statusEl.textContent=isLooping ? "Loop enabled" : "Loop disabled";
+    speak(isLooping ? "Loop enabled" : "Loop disabled");
+  } else {
+    statusEl.textContent=isLooping ? "Loop will be enabled for next song" : "Loop disabled";
+    speak(isLooping ? "Loop enabled" : "Loop disabled");
+  }
+}
+
+function replayMusic(){
+  if(ytPlayer && playerReady){
+    ytPlayer.seekTo(0);
+    ytPlayer.playVideo();
+    statusEl.textContent="Replaying song";
+    speak("Replaying");
+  } else {
+    statusEl.textContent="Player not ready";
+    speak("Player not ready");
+  }
+}
+
+function skipMusic(){
+  if(ytPlayer && playerReady){
+    const duration = ytPlayer.getDuration();
+    ytPlayer.seekTo(duration - 1);
+    statusEl.textContent="Skipping to end";
+    speak("Skipping");
+  } else {
+    statusEl.textContent="Player not ready";
+    speak("Player not ready");
+  }
+}
+
+function enterFullscreen(){
+  const playerDiv = document.getElementById('youtubePlayer');
+  if(playerDiv){
+    playerDiv.style.position = 'fixed';
+    playerDiv.style.top = '0';
+    playerDiv.style.left = '0';
+    playerDiv.style.width = '100vw';
+    playerDiv.style.height = '100vh';
+    playerDiv.style.zIndex = '9999';
+    playerDiv.style.background = '#000';
+
+    const iframe = playerDiv.querySelector('iframe');
+    if(iframe){
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+    }
+
+    statusEl.textContent="Fullscreen mode (press ESC to exit)";
+    speak("Entering fullscreen");
+  }
+}
+
+function exitFullscreen(){
+  const playerDiv = document.getElementById('youtubePlayer');
+  if(playerDiv){
+    playerDiv.style.position = '';
+    playerDiv.style.top = '';
+    playerDiv.style.left = '';
+    playerDiv.style.width = '300px';
+    playerDiv.style.height = '180px';
+    playerDiv.style.zIndex = '';
+    playerDiv.style.background = '';
+
+    const iframe = playerDiv.querySelector('iframe');
+    if(iframe){
+      iframe.style.width = '300px';
+      iframe.style.height = '180px';
+    }
+
+    statusEl.textContent="Exited fullscreen";
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape'){
+    exitFullscreen();
+  }
+});
+
+playBtn.onclick = async ()=>{
+  const query = searchInput.value.trim();
+  if(query) await playMusic(query);
+};
+pauseBtn.onclick = pauseMusic;
+stopBtn.onclick = stopMusic;
+
+// --- Alarm Functionality ---
+let alarmSound = new Audio();
+alarmSound.src = "https://www.soundjay.com/buttons/sounds/electronic-button-press-01.mp3"; // High-pitch sound, can be changed
+alarmSound.loop = true;
+
+let alarms = [];
+
+function displayAlarms() {
+  alarmListEl.innerHTML = '';
+  alarms.forEach((alarm, index) => {
+    const div = document.createElement('div');
+    div.className = 'alarm-item';
+    div.textContent = new Date(alarm.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    const stopBtn = document.createElement('button');
+    stopBtn.textContent = 'X';
+    stopBtn.onclick = () => removeAlarm(index);
+    div.appendChild(stopBtn);
+    alarmListEl.appendChild(div);
+  });
+}
+
+function setAlarm(timeString) {
+  const now = new Date();
+  timeString = timeString.trim().toLowerCase();
+  
+  // Parse various formats: "3:48pm", "3:48 pm", "15:48", etc.
+  let hours, minutes;
+  let isPM = timeString.includes('pm');
+  let isAM = timeString.includes('am');
+  
+  // Remove am/pm and extra spaces
+  timeString = timeString.replace(/am|pm/g, '').trim();
+  
+  // Split by colon
+  const parts = timeString.split(':');
+  if(parts.length >= 2) {
+    hours = parseInt(parts[0], 10);
+    minutes = parseInt(parts[1], 10);
+  } else {
+    speak("I didn't understand that time format. Please say something like '3:48 PM'");
+    statusEl.textContent = "Invalid time format";
+    return;
+  }
+
+  // Convert to 24-hour format
+  if (isPM && hours < 12) {
+    hours += 12;
+  } else if (isAM && hours === 12) {
+    hours = 0;
+  }
+
+  const alarmTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, 0, 0);
+
+  if (alarmTime < now) {
+    alarmTime.setDate(alarmTime.getDate() + 1); // Set for next day if time has passed
+  }
+
+  console.log('Alarm set for:', alarmTime.toLocaleString(), 'Current time:', now.toLocaleString());
+  
+  alarms.push({ time: alarmTime.getTime(), triggered: false });
+  alarms.sort((a, b) => a.time - b.time);
+  displayAlarms();
+  speak(`Alarm set for ${alarmTime.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`);
+  statusEl.textContent = `Alarm set for ${alarmTime.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+}
+
+let alarmCheckInterval = null;
+
+function checkAlarms() {
+  if(alarmCheckInterval) return; // Prevent multiple intervals
+  
+  alarmCheckInterval = setInterval(() => {
+    const now = new Date().getTime();
+    console.log('Checking alarms at:', new Date(now).toLocaleTimeString());
+    
+    for (let i = 0; i < alarms.length; i++) {
+      const alarm = alarms[i];
+      const timeUntilAlarm = alarm.time - now;
+      
+      if (timeUntilAlarm <= 0 && !alarm.triggered) {
+        alarm.triggered = true;
+        triggerAlarm(alarm);
+        break; // Only trigger one alarm at a time
+      }
+    }
+  }, 1000); // Check every second
+}
+
+function triggerAlarm(alarm) {
+  statusEl.textContent = "ALARM RINGING!";
+  alarmButton.style.display = 'block';
+  reactorGlow = 1; // Indicate alarm state
+  
+  // Set a loud, high-pitch sound
+  alarmSound.playbackRate = 1.5; // Increase speed for higher pitch
+  alarmSound.volume = 1.0; // Max volume
+  alarmSound.play();
+
+  speak("Wake up! It's time!");
+}
+
+function stopAlarm() {
+  alarmSound.pause();
+  alarmSound.currentTime = 0;
+  alarmButton.style.display = 'none';
+  statusEl.textContent = "Alarm stopped.";
+  reactorGlow = 0;
+  
+  // Remove triggered alarm from list
+  alarms = alarms.filter(alarm => alarm.triggered !== true);
+  displayAlarms();
+}
+
+function removeAlarm(index) {
+  alarms.splice(index, 1);
+  displayAlarms();
+  speak("Alarm removed.");
+}
+
+alarmButton.onclick = stopAlarm;
+
+// Initial display of alarms and start checking
+displayAlarms();
+checkAlarms();
+
+// --- Camera Vision Functionality ---
+const cameraContainer = document.getElementById('cameraContainer');
+const cameraViewport = document.getElementById('cameraViewport');
+const cameraVideo = document.getElementById('cameraVideo');
+const cameraCanvas = document.getElementById('cameraCanvas');
+const overlayCanvas = document.getElementById('overlayCanvas');
+const overlayCtx = overlayCanvas.getContext('2d');
+const startCameraBtn = document.getElementById('startCameraBtn');
+const stopCameraBtn = document.getElementById('stopCameraBtn');
+const liveTrackBtn = document.getElementById('liveTrackBtn');
+const visionResponse = document.getElementById('visionResponse');
+const detectionInfo = document.getElementById('detectionInfo');
+
+let cameraStream = null;
+let isLiveTracking = false;
+let trackingInterval = null;
+let lastDetection = null;
+let analysisInProgress = false;
+
+async function startCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ 
+      video: { width: 640, height: 480 } 
+    });
+    cameraVideo.srcObject = cameraStream;
+    cameraContainer.style.display = 'block';
+    cameraViewport.style.display = 'block';
+    startCameraBtn.style.display = 'none';
+    stopCameraBtn.style.display = 'inline-block';
+    liveTrackBtn.style.display = 'inline-block';
+    detectionInfo.style.display = 'block';
+    statusEl.textContent = "Camera started. Click 'Start Live Tracking' to begin.";
+    speak("Camera is now on");
+  } catch(err) {
+    console.error("Camera error:", err);
+    statusEl.textContent = "Camera access denied";
+    speak("I can't access your camera. Please allow camera permissions.");
+  }
+}
+
+function stopCamera() {
+  if(cameraStream) {
+    stopLiveTracking();
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+    cameraVideo.srcObject = null;
+    cameraViewport.style.display = 'none';
+    startCameraBtn.style.display = 'inline-block';
+    stopCameraBtn.style.display = 'none';
+    liveTrackBtn.style.display = 'none';
+    detectionInfo.style.display = 'none';
+    visionResponse.textContent = '';
+    detectionInfo.textContent = '';
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    statusEl.textContent = "Camera stopped";
+    speak("Camera turned off");
+  }
+}
+
+async function analyzeCameraWithPrompt(prompt) {
+  if(!cameraStream) {
+    speak("Please start the camera first");
+    statusEl.textContent = "Camera not active";
+    return;
+  }
+
+  // Capture frame from video
+  cameraCanvas.width = cameraVideo.videoWidth;
+  cameraCanvas.height = cameraVideo.videoHeight;
+  const ctx = cameraCanvas.getContext('2d');
+  ctx.drawImage(cameraVideo, 0, 0);
+  
+  // Convert to base64
+  const imageData = cameraCanvas.toDataURL('image/jpeg', 0.8);
+  
+  statusEl.textContent = "Looking through camera...";
+  visionResponse.textContent = "Analyzing...";
+  
+  try {
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "meta-llama/llama-3.2-11b-vision-instruct",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: prompt
+              },
+              {
+                type: "image_url",
+                image_url: {
+                  url: imageData
+                }
+              }
+            ]
+          }
+        ]
+      })
+    });
+    
+    const data = await res.json();
+    const description = data?.choices?.[0]?.message?.content?.trim();
+    
+    if(description) {
+      visionResponse.textContent = description;
+      statusEl.textContent = "Analysis complete";
+      await speakAI(description);
+    } else {
+      throw new Error("No response from vision model");
+    }
+  } catch(err) {
+    console.error("Vision analysis error:", err);
+    statusEl.textContent = "Vision analysis failed";
+    visionResponse.textContent = "Error analyzing image";
+    speak("Sorry, I couldn't analyze the image");
+  }
+}
+
+async function analyzeLiveFrame() {
+  if(!cameraStream || !isLiveTracking) return;
+  
+  // Skip if previous analysis still in progress
+  if(analysisInProgress) {
+    console.log("Skipping frame - analysis in progress");
+    return;
+  }
+  
+  analysisInProgress = true;
+
+  try {
+    // Capture frame from video
+    cameraCanvas.width = cameraVideo.videoWidth;
+    cameraCanvas.height = cameraVideo.videoHeight;
+    const ctx = cameraCanvas.getContext('2d');
+    ctx.drawImage(cameraVideo, 0, 0);
+    
+    // Convert to base64
+    const imageData = cameraCanvas.toDataURL('image/jpeg', 0.6);
+    
+    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "meta-llama/llama-3.2-11b-vision-instruct",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "List all objects, people, and notable features you see in this image. Be specific and concise. Format as bullet points."
+              },
+              {
+                type: "image_url",
+                image_url: {
+                  url: imageData
+                }
+              }
+            ]
+          }
+        ]
+      })
+    });
+    
+    if(!res.ok) {
+      throw new Error(`API error: ${res.status}`);
+    }
+    
+    const data = await res.json();
+    const description = data?.choices?.[0]?.message?.content?.trim();
+    
+    if(description) {
+      lastDetection = description;
+      updateDetectionDisplay(description);
+    } else {
+      throw new Error("Empty response from vision model");
+    }
+  } catch(err) {
+    console.error("Live tracking error:", err);
+    detectionInfo.innerHTML = `<strong>⚠️ Tracking Error:</strong><br>${err.message || 'Failed to analyze frame'}`;
+  } finally {
+    analysisInProgress = false;
+  }
+}
+
+function updateDetectionDisplay(detection) {
+  const now = new Date();
+  const timestamp = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  detectionInfo.innerHTML = `<strong>🔍 Live Detection</strong> <span style="color:#ff5fa3; font-size:10px;">[${timestamp}]</span><br>${detection.replace(/\n/g, '<br>')}`;
+}
+
+function animateOverlay() {
+  if(!isLiveTracking) return;
+  
+  // Redraw overlay continuously for pulsing effect
+  overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+  
+  // Draw semi-transparent scan lines effect
+  overlayCtx.strokeStyle = 'rgba(51, 255, 221, 0.3)';
+  overlayCtx.lineWidth = 1;
+  for(let i = 0; i < overlayCanvas.height; i += 4) {
+    overlayCtx.beginPath();
+    overlayCtx.moveTo(0, i);
+    overlayCtx.lineTo(overlayCanvas.width, i);
+    overlayCtx.stroke();
+  }
+  
+  // Draw corner brackets
+  const cornerSize = 30;
+  overlayCtx.strokeStyle = '#33ffdd';
+  overlayCtx.lineWidth = 3;
+  
+  // Top-left
+  overlayCtx.beginPath();
+  overlayCtx.moveTo(20 + cornerSize, 20);
+  overlayCtx.lineTo(20, 20);
+  overlayCtx.lineTo(20, 20 + cornerSize);
+  overlayCtx.stroke();
+  
+  // Top-right
+  overlayCtx.beginPath();
+  overlayCtx.moveTo(overlayCanvas.width - 20 - cornerSize, 20);
+  overlayCtx.lineTo(overlayCanvas.width - 20, 20);
+  overlayCtx.lineTo(overlayCanvas.width - 20, 20 + cornerSize);
+  overlayCtx.stroke();
+  
+  // Bottom-left
+  overlayCtx.beginPath();
+  overlayCtx.moveTo(20, overlayCanvas.height - 20 - cornerSize);
+  overlayCtx.lineTo(20, overlayCanvas.height - 20);
+  overlayCtx.lineTo(20 + cornerSize, overlayCanvas.height - 20);
+  overlayCtx.stroke();
+  
+  // Bottom-right
+  overlayCtx.beginPath();
+  overlayCtx.moveTo(overlayCanvas.width - 20 - cornerSize, overlayCanvas.height - 20);
+  overlayCtx.lineTo(overlayCanvas.width - 20, overlayCanvas.height - 20);
+  overlayCtx.lineTo(overlayCanvas.width - 20, overlayCanvas.height - 20 - cornerSize);
+  overlayCtx.stroke();
+  
+  // Add "LIVE" indicator with pulsing effect
+  const pulse = Math.sin(Date.now() / 300) * 0.5 + 0.5;
+  overlayCtx.fillStyle = `rgba(255, 51, 51, ${0.7 + pulse * 0.3})`;
+  overlayCtx.fillRect(10, 10, 8, 8);
+  overlayCtx.font = 'bold 14px monospace';
+  overlayCtx.fillStyle = '#33ffdd';
+  overlayCtx.fillText('LIVE', 25, 19);
+  
+  // Add timestamp on overlay
+  const now = new Date();
+  const timestamp = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  overlayCtx.font = '11px monospace';
+  overlayCtx.fillStyle = '#33ffdd';
+  overlayCtx.fillText(timestamp, overlayCanvas.width - 70, 19);
+  
+  // Show "ANALYZING..." when processing
+  if(analysisInProgress) {
+    overlayCtx.font = 'bold 12px monospace';
+    overlayCtx.fillStyle = '#ff5fa3';
+    overlayCtx.fillText('ANALYZING...', overlayCanvas.width / 2 - 60, overlayCanvas.height - 15);
+  }
+  
+  requestAnimationFrame(animateOverlay);
+}
+
+function startLiveTracking() {
+  if(!cameraStream) {
+    speak("Please start the camera first");
+    return;
+  }
+  
+  isLiveTracking = true;
+  liveTrackBtn.textContent = 'Stop Live Tracking';
+  liveTrackBtn.classList.add('active');
+  statusEl.textContent = "Live tracking active...";
+  detectionInfo.textContent = "Initializing live tracking...";
+  speak("Starting live tracking");
+  
+  // Start continuous overlay animation
+  animateOverlay();
+  
+  // Analyze frame every 3 seconds
+  trackingInterval = setInterval(analyzeLiveFrame, 3000);
+  analyzeLiveFrame(); // Start immediately
+}
+
+function stopLiveTracking() {
+  if(trackingInterval) {
+    clearInterval(trackingInterval);
+    trackingInterval = null;
+  }
+  
+  isLiveTracking = false;
+  analysisInProgress = false;
+  liveTrackBtn.textContent = 'Start Live Tracking';
+  liveTrackBtn.classList.remove('active');
+  statusEl.textContent = "Live tracking stopped";
+  detectionInfo.textContent = '';
+  overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+}
+
+function toggleLiveTracking() {
+  if(isLiveTracking) {
+    stopLiveTracking();
+  } else {
+    startLiveTracking();
+  }
+}
+
+startCameraBtn.onclick = startCamera;
+stopCameraBtn.onclick = stopCamera;
+liveTrackBtn.onclick = toggleLiveTracking;
+
+// Show camera container
+cameraContainer.style.display = 'block';
+
+</script>
+</body>
+</html>
